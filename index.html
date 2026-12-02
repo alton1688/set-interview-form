@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SET 工作經驗萃取問卷｜JD Skills 訪談</title>
+<style>
+  :root{
+    --primary:#0F3D3E; --teal:#2E8B85; --amber:#F2A541; --bg:#F4F8F8; --card:#FFFFFF;
+    --text:#1B2B2C; --muted:#5B6C6D; --line:#D5E3E2; --error:#C8553D;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);font-size:17px;line-height:1.7}
+  header{background:var(--primary);color:#fff;padding:32px 20px 26px}
+  header .wrap{max-width:860px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:28px}
+  header p{margin:0;opacity:.9}
+  .badge{display:inline-block;background:var(--amber);color:var(--primary);font-weight:700;border-radius:20px;padding:2px 12px;font-size:14px;margin-bottom:10px}
+  .progress{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+  .progress .wrap{max-width:860px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px;font-size:15px;color:var(--muted)}
+  .bar{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+  .bar span{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+  main{max-width:860px;margin:0 auto;padding:24px 20px 80px}
+  .card{background:var(--card);border-radius:12px;padding:24px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .card h2{margin:0 0 4px;font-size:22px;color:var(--primary)}
+  .card .desc{margin:0 0 16px;color:var(--muted);font-size:15px}
+  .notice{background:#FFF6E6;border-radius:10px;padding:14px 18px;font-size:15px;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}header h1{font-size:23px}}
+  label{display:block;font-weight:700;margin-bottom:6px}
+  .req::after{content:" *";color:var(--error)}
+  input[type=text],input[type=email],select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+  textarea{min-height:110px;resize:vertical}
+  .q{border-top:1px solid var(--line);padding:18px 0}
+  .q:first-of-type{border-top:none;padding-top:4px}
+  .q .num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--amber);color:var(--primary);font-weight:700;margin-right:8px;font-size:15px}
+  .q .title{font-weight:700;font-size:18px}
+  .q .hint{color:var(--muted);font-size:14px;margin:4px 0 8px 42px}
+  .q textarea{margin-left:0}
+  .sec-tag{display:inline-block;background:var(--teal);color:#fff;border-radius:6px;padding:0 10px;font-size:15px;margin-right:8px}
+  .check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+  .check input{margin-top:6px;width:18px;height:18px}
+  .actions{display:flex;gap:12px;flex-wrap:wrap}
+  button{font:inherit;font-size:17px;font-weight:700;border:none;border-radius:10px;padding:12px 26px;cursor:pointer}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-ghost{background:#fff;color:var(--primary);border:2px solid var(--primary)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .err{color:var(--error);font-size:14px;margin-top:4px;display:none}
+  .invalid .err{display:block}
+  .invalid input,.invalid textarea,.invalid select{border-color:var(--error)}
+  .hp{position:absolute;left:-9999px}
+  #done{display:none;text-align:center}
+  #done h2{font-size:26px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;padding:10px 20px;border-radius:8px;font-size:15px;display:none;z-index:10}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="badge">SET 技能資產化企業轉型</div>
+    <h1>工作經驗萃取問卷</h1>
+    <p id="companyLine">把您的寶貴經驗整理成工作手冊與 AI 小幫手</p>
+  </div>
+</header>
+
+<div class="progress"><div class="wrap">
+  <span>完成度</span><div class="bar"><span id="barFill"></span></div><span id="barText">0 / 33</span>
+</div></div>
+
+<main>
+  <form id="form" novalidate>
+  <div id="formBody">
+    <div class="notice">
+      <strong>填寫說明：</strong>這份問卷用來把您的工作經驗整理成「JD Skills」工作手冊與 AI 工具，<strong>不是績效考核</strong>，整理好的內容會先請您確認。
+      建議一次針對<strong>一項最重要或最花時間的工作</strong>填寫；有多項工作可以分次填寫。請盡量舉實際例子、寫出數字。
+      <br><strong>請勿填寫</strong>密碼、身分證字號、銀行帳號或客戶個資。填寫內容會自動暫存在這台裝置的瀏覽器中。
+    </div>
+
+    <!-- ===== Part 1 ===== -->
+    <section class="card">
+      <h2>第一部分：基本資料</h2>
+      <p class="desc">標示 * 為必填</p>
+      <div class="grid">
+        <div class="field"><label class="req" for="company">公司名稱</label><input type="text" id="company" name="company" required><div class="err">請填寫公司名稱</div></div>
+        <div class="field"><label class="req" for="name">姓名</label><input type="text" id="name" name="name" required><div class="err">請填寫姓名</div></div>
+        <div class="field"><label class="req" for="email">Email</label><input type="email" id="email" name="email" required><div class="err">請填寫正確的 Email</div></div>
+        <div class="field"><label class="req" for="dept">部門</label><input type="text" id="dept" name="dept" required><div class="err">請填寫部門</div></div>
+        <div class="field"><label class="req" for="title">職稱</label><input type="text" id="title" name="title" required><div class="err">請填寫職稱</div></div>
+        <div class="field"><label class="req" for="tenure">目前職位年資</label>
+          <select id="tenure" name="tenure" required>
+            <option value="">請選擇</option><option>未滿 1 年</option><option>1–3 年</option><option>3–5 年</option><option>5–10 年</option><option>10 年以上</option>
+          </select><div class="err">請選擇年資</div></div>
+        <div class="field"><label for="manager">直屬主管</label><input type="text" id="manager" name="manager"></div>
+        <div class="field"><label for="systems">常用系統與工具</label><input type="text" id="systems" name="systems" placeholder="例如：ERP、CRM、Excel、LINE"></div>
+      </div>
+      <div class="field" style="margin-top:16px"><label class="req" for="task">本次填寫的工作項目（Task）</label>
+        <input type="text" id="task" name="task" required placeholder="例如：客戶報價追蹤、進料檢驗、月結請款"><div class="err">請填寫本次的工作項目</div></div>
+      <input type="text" class="hp" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    </section>
+
+    <!-- ===== Part 2 (generated) ===== -->
+    <div id="questions"></div>
+
+    <section class="card">
+      <h2>送出前確認</h2>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="consent" name="consent" required>
+          我同意以上內容提供給公司與 SET 顧問團隊，用於整理工作手冊、JD Skills 及 AI 自動化規劃。</label>
+        <div class="err">請勾選同意後再送出</div>
+      </div>
+      <div class="actions" style="margin-top:16px">
+        <button type="submit" class="btn-primary" id="submitBtn">送出問卷</button>
+        <button type="button" class="btn-ghost" id="clearBtn">清除暫存</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" id="done">
+    <h2>✓ 已收到您的回覆，謝謝！</h2>
+    <p>顧問團隊會整理成 Skill 卡，之後請您確認內容。</p>
+    <p>如果還有其他工作項目，可以再填一份。</p>
+    <button type="button" class="btn-primary" id="againBtn">填寫下一個工作項目</button>
+  </section>
+  </form>
+</main>
+
+<div class="toast" id="toast"></div>
+<footer>SET 技能資產化企業轉型模型｜鄭迦聲 (Alton)</footer>
+
+<script>
+/* =========================================================
+   設定區：部署 Google Apps Script 後，把網址貼在這裡
+   ========================================================= */
+const CONFIG = {
+  GAS_URL: "https://script.google.com/macros/s/請貼上您的部署ID/exec",
+  FORM_VERSION: "v1.0"
+};
+
+/* 24 個核心問題 */
+const SECTIONS = [
+  { tag:"A", name:"工作盤點", desc:"先了解這項工作的頻率、時間與上下游", qs:[
+    ["你每天固定要做哪些事情？（可從早上上班第一件事開始寫）","依時間順序列出即可"],
+    ["哪些事情是每週、每月、每季或每年才做一次？","例如：月結、盤點、稽核、旺季作業"],
+    ["這項工作一次大約花多少時間？一個月加起來大約幾小時？","請寫估計數字，例如：一次 30 分鐘，每月 20 次"],
+    ["這項工作是誰交辦的（或什麼情況會觸發）？做完交給誰？","例如：客戶詢價時觸發，做完交給業務主管"]]},
+  { tag:"B", name:"資料與系統", desc:"資料從哪裡來、經過哪些系統", qs:[
+    ["做這項工作需要的資料從哪裡來？","例如：ERP 報表、客戶 Email、紙本單據、問同事"],
+    ["過程中會用到哪些系統或工具？需不需要在不同系統之間複製貼上、重複輸入？","請寫出搬資料的地方，以及大約花多少時間"],
+    ["最後的產出物是什麼？格式或範本長什麼樣子？","例如：Excel 報價單、8D 報告、LINE 通知"],
+    ["做這項工作需要等誰的資料或回覆？最常卡在哪個環節？","例如：等採購回覆交期，常延誤 2–3 天"]]},
+  { tag:"C", name:"流程與方法", desc:"請一步一步描述實際做法", qs:[
+    ["請一步一步說明你怎麼完成這項工作。","建議用 1、2、3… 條列，越具體越好"],
+    ["公司有沒有 SOP？你實際的做法跟 SOP 有沒有不一樣的地方？為什麼？","實際做法通常就是最寶貴的經驗"],
+    ["哪個步驟最花時間、最瑣碎、最容易讓人覺得煩？",""],
+    ["這項工作會不會因為客戶、產品、金額或季節不同而有不同做法？","請說明各種情況的差異"]]},
+  { tag:"D", name:"判斷邏輯", desc:"把經驗判斷寫成規則", qs:[
+    ["過程中有哪些地方需要你做判斷？你依據什麼來決定？","試著寫成「如果……就……，否則……」"],
+    ["你怎麼判斷結果是正確的？會檢查哪些地方？","寫出檢查清單或合格標準"],
+    ["有沒有什麼數字或現象，讓你「看一眼就知道不對」？","例如：毛利低於 15%、尺寸差超過 0.05 mm"],
+    ["哪些決定需要主管核准？你自己最多可以決定到什麼程度？","例如：折扣 5% 以內可自行決定"]]},
+  { tag:"E", name:"異常與風險", desc:"例外狀況與處理方式", qs:[
+    ["最常遇到哪些異常狀況？每一種你通常怎麼處理？",""],
+    ["過去出過最嚴重的錯是什麼？影響多大？後來怎麼補救與預防？","不必寫出人名"],
+    ["新人最容易犯什麼錯？為什麼？",""],
+    ["哪些環節出錯的代價太高，一定要有人最後確認？","例如：涉及金額、法規、客訴、安全"]]},
+  { tag:"F", name:"傳承與改善", desc:"經驗傳承與 AI 的機會", qs:[
+    ["有哪些事情是全公司只有你會做的？為什麼別人不會？",""],
+    ["如果你請假兩週，誰可以接手？他需要知道什麼？","例如：檔案位置、聯絡人、進行中案件"],
+    ["帶一個新人要多久才能獨立作業？你會先教什麼？",""],
+    ["如果有一個 AI 助理，你最想把哪件事交給它？哪件事你覺得它做不來？",""]]}
+];
+
+const REQUIRED_BASE = ["company","name","email","dept","title","tenure","task"];
+const STORE_KEY = "set_form_draft_v1";
+let qNo = 0;
+
+/* 產生第二部分 */
+(function render(){
+  const box = document.getElementById("questions");
+  let html = "";
+  SECTIONS.forEach(sec=>{
+    html += `<section class="card"><h2><span class="sec-tag">${sec.tag}</span>第二部分：${sec.name}</h2><p class="desc">${sec.desc}</p>`;
+    sec.qs.forEach(([q,h])=>{
+      qNo++;
+      html += `<div class="q field"><div><span class="num">${qNo}</span><span class="title req">${q}</span></div>
+        ${h?`<div class="hint">${h}</div>`:`<div class="hint"></div>`}
+        <textarea id="q${qNo}" name="q${qNo}" required placeholder="請盡量具體，如不適用請填「不適用」"></textarea>
+        <div class="err">請回答本題（不適用請填「不適用」）</div></div>`;
+    });
+    html += `</section>`;
+  });
+  box.innerHTML = html;
+})();
+
+const form = document.getElementById("form");
+const allRequired = () => [...REQUIRED_BASE, ...Array.from({length:24},(_,i)=>"q"+(i+1)), "consent"];
+
+/* 網址參數：?company=公司名稱&client=客戶代碼 */
+const params = new URLSearchParams(location.search);
+const CLIENT = params.get("client") || "";
+if(params.get("company")){
+  const c = document.getElementById("company");
+  c.value = params.get("company"); c.readOnly = true;
+  document.getElementById("companyLine").textContent = params.get("company") + "｜把您的寶貴經驗整理成工作手冊與 AI 小幫手";
+}
+
+/* 暫存（瀏覽器儲存可能不可用，一律包 try/catch） */
+function saveDraft(){
+  try{
+    const data = {};
+    new FormData(form).forEach((v,k)=>{ if(k!=="website") data[k]=v; });
+    localStorage.setItem(STORE_KEY+CLIENT, JSON.stringify(data));
+  }catch(e){}
+}
+function loadDraft(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY+CLIENT); if(!raw) return;
+    const data = JSON.parse(raw);
+    Object.entries(data).forEach(([k,v])=>{
+      const el = form.elements[k]; if(!el || el.readOnly) return;
+      if(el.type==="checkbox") el.checked = v==="on"; else el.value = v;
+    });
+    toast("已載入上次暫存的內容");
+  }catch(e){}
+}
+function clearDraft(){ try{ localStorage.removeItem(STORE_KEY+CLIENT); }catch(e){} }
+
+function updateProgress(){
+  const ids = allRequired();
+  const done = ids.filter(id=>{
+    const el = form.elements[id];
+    return el.type==="checkbox" ? el.checked : el.value.trim()!=="";
+  }).length;
+  document.getElementById("barFill").style.width = (done/ids.length*100)+"%";
+  document.getElementById("barText").textContent = done+" / "+ids.length;
+}
+
+let t;
+form.addEventListener("input", e=>{
+  const f = e.target.closest(".field"); if(f) f.classList.remove("invalid");
+  updateProgress(); clearTimeout(t); t=setTimeout(saveDraft,500);
+});
+form.addEventListener("change", ()=>{ updateProgress(); saveDraft(); });
+
+function validate(){
+  let first=null;
+  allRequired().forEach(id=>{
+    const el = form.elements[id];
+    let ok = el.type==="checkbox" ? el.checked : el.value.trim()!=="";
+    if(id==="email") ok = ok && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
+    const f = el.closest(".field");
+    if(!ok){ f.classList.add("invalid"); if(!first) first=el; } else f.classList.remove("invalid");
+  });
+  if(first){ first.scrollIntoView({behavior:"smooth",block:"center"}); first.focus({preventScroll:true}); }
+  return !first;
+}
+
+form.addEventListener("submit", async e=>{
+  e.preventDefault();
+  if(form.elements.website.value) return;           // 防機器人
+  if(!validate()){ toast("還有必填欄位沒有填寫"); return; }
+  if(CONFIG.GAS_URL.includes("請貼上")){ toast("尚未設定 GAS_URL，請先完成後端部署"); return; }
+
+  const payload = { client: CLIENT, version: CONFIG.FORM_VERSION, userAgent: navigator.userAgent };
+  ["company","name","email","dept","title","tenure","manager","systems","task"].forEach(k=>payload[k]=form.elements[k].value.trim());
+  payload.answers = Array.from({length:24},(_,i)=>form.elements["q"+(i+1)].value.trim());
+
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true; btn.textContent = "送出中…";
+  try{
+    // 使用 text/plain 以避免 CORS 預檢；Apps Script 端用 JSON.parse 解析
+    const res = await fetch(CONFIG.GAS_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(payload) });
+    const out = await res.json().catch(()=>({ok:true}));
+    if(out.ok === false) throw new Error(out.error || "送出失敗");
+    clearDraft();
+    document.getElementById("formBody").style.display="none";
+    document.getElementById("done").style.display="block";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }catch(err){
+    toast("送出失敗，請稍後再試（內容已暫存）");
+  }finally{
+    btn.disabled=false; btn.textContent="送出問卷";
+  }
+});
+
+document.getElementById("clearBtn").addEventListener("click", ()=>{
+  if(!confirm("確定要清除所有已填寫的內容嗎？")) return;
+  clearDraft();
+  const keep = form.elements.company.readOnly ? form.elements.company.value : "";
+  form.reset(); if(keep) form.elements.company.value = keep;
+  updateProgress(); toast("已清除");
+});
+
+/* 填下一項工作：保留基本資料，清空 24 題與 Task */
+document.getElementById("againBtn").addEventListener("click", ()=>{
+  form.elements.task.value="";
+  for(let i=1;i<=24;i++) form.elements["q"+i].value="";
+  form.elements.consent.checked=false;
+  document.getElementById("done").style.display="none";
+  document.getElementById("formBody").style.display="block";
+  updateProgress(); saveDraft();
+  form.elements.task.scrollIntoView({behavior:"smooth",block:"center"});
+});
+
+function toast(msg){
+  const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block";
+  clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",2800);
+}
+
+loadDraft(); updateProgress();
+</script>
+</body>
+</html>
