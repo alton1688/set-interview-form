@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>法律自助 Agent 示範</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a public-service tool shown to clients and partners, calm and exact
+   IDEA a court case file (卷宗) moving through a service counter: each station stamps it
+   PICTURE the runtime route JD→Skill→RAG→AI→JD 檢核→真人→RPA, a token travels and each station lights up
+   COLOUR stone ground, black ink, brick red seal accent, plus traffic-light red/amber/green for triage only
+   TYPE Noto Sans TC 900 titles + 400/500 body
+   LAYOUT laptop: input column left, route + answer right; below principles, actions, audit, architecture. phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#f1eee9);--mute:light-dark(#5d5852,#b3ada5);--line:light-dark(#cfcac2,#3b3632);--brick:light-dark(#c8371e,#ff7a5c);--red:light-dark(#c62828,#ff6b6b);--amb:light-dark(#b26a00,#ffc04d);--grn:light-dark(#1f7a3a,#5fd38a);--soft:light-dark(#f3f1ed,#2b2724)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.1;font-weight:900;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:26px;line-height:1.2;font-weight:900;margin:0 0 14px}
+h3{font-size:18px;margin:0 0 8px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:flex-end;margin-bottom:18px}
+.note{font-size:14px;color:var(--mute)}
+.seal{display:inline-block;border:2px solid var(--brick);color:var(--brick);font-weight:700;padding:2px 10px;border-radius:4px;font-size:14px;transform:rotate(-2deg)}
+.grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+label{display:block;font-weight:700;margin:12px 0 6px;font-size:15px}
+textarea,input[type=date]{width:100%;font:16px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px}
+textarea{min-height:120px;resize:vertical}
+textarea:focus,input:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--brick) 55%,transparent);outline-offset:2px}
+.cases{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:8px}
+.case{background:var(--soft);border:1px solid var(--line);color:var(--ink);padding:6px 12px;font-size:15px}
+.case[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{width:100%;margin-top:14px;background:var(--brick);color:#fff;border:0;font-weight:700;font-size:17px}
+.go:hover{filter:brightness(1.08)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 12px;font-size:15px}
+.route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:relative;margin:4px 0 14px}
+.st{position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 6px 8px;text-align:center;background:var(--soft);transition:background .3s,color .3s,border-color .3s}
+.st b{display:block;font-size:17px;line-height:1.2}
+.st span{display:block;font-size:13px;color:var(--mute);line-height:1.3;margin-top:3px}
+.st.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.st.on span{color:color-mix(in srgb,var(--bg) 75%,transparent)}
+.st.stop{background:var(--red);color:#fff;border-color:var(--red)}
+.st.stop span{color:#fff}
+.st.skip{opacity:.45}
+.track{height:6px;background:var(--line);border-radius:3px;position:relative;margin:2px 0 16px}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--brick);border-radius:3px;transition:width .35s}
+.light{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;color:#fff;font-weight:700;font-size:18px;margin-bottom:12px}
+.light i{width:22px;height:22px;border-radius:50%;background:#fff;opacity:.9;flex:none}
+.L-g{background:var(--grn)}.L-y{background:var(--amb)}.L-r{background:var(--red)}.L-x{background:var(--mute)}
+.ans{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ans dt{background:var(--soft);font-weight:700;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ans dd{margin:0;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ans dt:nth-last-of-type(1),.ans dd:last-of-type{border-bottom:0}
+.cite{display:inline-block;margin:2px 6px 2px 0;padding:1px 8px;border-radius:4px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.deadline{margin-top:12px;padding:12px 14px;border:2px dashed var(--amb);border-radius:10px;font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.dom{font-size:14px;color:var(--mute);margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 8px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mute);font-weight:500}
+td:first-child{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:0 8px;border-radius:999px;white-space:nowrap;font-weight:700}
+.t-on{background:color-mix(in srgb,var(--grn) 18%,transparent);color:var(--grn)}
+.t-key{background:color-mix(in srgb,var(--brick) 18%,transparent);color:var(--brick)}
+.t-off{background:var(--soft);color:var(--mute)}
+.rag li{margin-bottom:8px}
+.rag small{color:var(--mute)}
+.act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.act:last-child{border-bottom:0}
+.act p{margin:0;flex:1 1 220px}
+.log{font-size:14px;max-height:260px;overflow:auto;background:var(--soft);border-radius:8px;padding:10px 12px;margin:0;list-style:none}
+.log li{padding:3px 0;border-bottom:1px dotted var(--line);overflow-wrap:anywhere}
+.arch{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;align-items:stretch}
+.layer>b{display:flex;align-items:center;font-size:15px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg)}
+.boxes{display:flex;flex-wrap:wrap;gap:8px}
+.boxes span{flex:1 1 140px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px}
+.boxes span em{display:block;font-style:normal;color:var(--mute);font-size:13px}
+.order{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 14px}
+.order div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.order b{display:block;font-size:18px}
+.order span{font-size:13px;color:var(--mute)}
+footer{font-size:14px;color:var(--mute)}
+footer a{color:var(--ink)}
+.dark{background:var(--ink);color:var(--bg)}
+.dark .boxes span{color:var(--ink)}
+.dark .layer>b{background:var(--brick);color:#fff}
+.dark .note{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(2,minmax(0,1fr))}.order{grid-template-columns:repeat(2,minmax(0,1fr))}.layer{grid-template-columns:minmax(0,1fr)}.ans{grid-template-columns:minmax(0,1fr)}.ans dt{border-bottom:0;padding-bottom:2px}table{font-size:14px}td:first-child{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>民眾法律自助 Agent・示範</h1>
+      <div class="note">JD 入口檢查 → Agent Loop 多輪：構建上下文 → 模型決策 → 完成了嗎？ → 執行動作 → 結果回饋 → 交付或交給真人</div>
+    </div>
+    <span class="seal">示範版，非法律意見</span>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>1. 描述你的狀況</h3>
+      <div class="cases" id="cases">
+        <button class="case" data-k="deposit" aria-pressed="true">押金不還</button>
+        <button class="case" data-k="order" aria-pressed="false">收到支付命令</button>
+        <button class="case" data-k="police" aria-pressed="false">警察通知到案說明</button>
+        <button class="case" data-k="scope" aria-pressed="false">請你幫我出庭</button>
+      </div>
+      <label for="q">事實描述（請勿輸入身分證號、病歷等資料）</label>
+      <textarea id="q"></textarea>
+      <label for="fdate">事實發生日（用來查當時有效的法規版本）</label>
+      <input type="date" id="fdate">
+      <div id="svcWrap" hidden>
+        <label for="svc">支付命令送達日</label>
+        <input type="date" id="svc">
+      </div>
+      <button class="go" id="run">送出分析</button>
+      <p class="note" style="margin:10px 0 0">以上案例與結果為示範資料，正式上線需以全國法規資料庫與司法院開放資料即時檢索，並經律師複核。</p>
+    </div>
+
+    <div class="panel">
+      <h3>2. Agent Loop　<span class="note" id="rnd">第 0 輪／上限 5 輪</span></h3>
+      <div class="route" id="route"></div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div id="out"><p class="note">按「送出分析」看系統一步步怎麼處理。</p></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap cols">
+  <div class="panel">
+    <h2>法源檢索結果</h2>
+    <p class="dom">排序規則：上位法優於下位法；同位階時特別法優先；只取事實發生日有效的版本。</p>
+    <ol class="rag" id="rag"><li class="note">尚未檢索</li></ol>
+  </div>
+  <div class="panel">
+    <h2>RPA 動作（需確認）</h2>
+    <p class="dom">可逆、低風險的動作經民眾確認即執行；寄出文件等不可逆動作須真人複核。</p>
+    <div id="acts"><p class="note">尚無待確認動作</p></div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+  <div class="panel">
+    <h2>法律原則檢核</h2>
+    <div class="cols">
+      <div>
+        <p class="dom">一、憲法與行政法基本原則 → 平台治理（行政程序法 §4–10、§94；受公部門委託時直接適用）</p>
+        <table><thead><tr><th>原則</th><th>本次的落實方式</th><th>狀態</th></tr></thead><tbody id="p1"></tbody></table>
+      </div>
+      <div>
+        <p class="dom">二、法律適用原則 → RAG 檢索與 AI 推理規則（中央法規標準法 §11、§16、§18；刑法 §2；行政罰法 §5）</p>
+        <table><thead><tr><th>原則</th><th>本次的落實方式</th><th>狀態</th></tr></thead><tbody id="p2"></tbody></table>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:18px">
+      <div>
+        <p class="dom">三、民法原則 → Skill 追問與文書（民法 §1、§148、§153、§184；民訴 §277）</p>
+        <table><thead><tr><th>原則</th><th>本次的落實方式</th><th>狀態</th></tr></thead><tbody id="p3"></tbody></table>
+      </div>
+      <div>
+        <p class="dom">四、刑法原則 → 紅燈、用語與轉介（刑法 §1、§12；刑訴 §95、§154）</p>
+        <table><thead><tr><th>原則</th><th>本次的落實方式</th><th>狀態</th></tr></thead><tbody id="p4"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap cols">
+  <div class="panel">
+    <h2>稽核紀錄</h2>
+    <p class="dom">每次處理留下可追溯的紀錄：Skill 版本、檢索段落、法規版本日、是否轉介。</p>
+    <ul class="log" id="log"><li>系統待命</li></ul>
+  </div>
+  <div class="panel">
+    <h2>建置順序與 Runtime 控制</h2>
+    <p class="dom">建置時由上而下：先定角色，最後才自動化</p>
+    <div class="order">
+      <div><b>JD</b><span>職責與界線</span></div>
+      <div><b>Skill</b><span>任務拆解</span></div>
+      <div><b>RAG</b><span>法源底座</span></div>
+      <div><b>Agent</b><span>模型＋Loop</span></div>
+      <div><b>RPA</b><span>工具逐步開放</span></div>
+    </div>
+    <p class="dom">執行時：Agent Loop 多輪循環；Runtime 控制：每案最多 5 輪、逾時轉真人、工具白名單、不可逆動作人工審批、運行追蹤。</p>
+    <ul style="margin:0;padding-left:1.2em;font-size:15px">
+      <li>先有 JD，才有驗收標準與不得從事的界線</li>
+      <li>先拆 Skill，才知道每個任務要查哪些法源</li>
+      <li>RAG 在 Agent 之前：先備好有版本、有出處的資料，評測才有標準答案</li>
+      <li>RPA 最後：成為 Agent 的工具，先開放可逆動作，穩定後再擴大</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section class="band dark">
+<div class="wrap">
+  <h2>網路平台系統架構</h2>
+  <p class="note" style="margin-top:-6px">各層可分階段上線；個資與案件資料存放於台灣境內或地端環境。</p>
+  <div class="arch" id="arch"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <footer>
+    <p>示範網站：說明 JD × Skill × RAG × AI Agent × RPA 架構，內容為教學示範，不構成法律意見；個案請洽法律扶助基金會（412-8518，手機加 02）、調解委員會或執業律師。</p>
+    <p>規劃：鄭迦聲 (Alton)｜<a href="https://www.facebook.com/alton1688/">Facebook</a>｜<a href="https://www.youtube.com/@altoncheng1688">YouTube</a>｜Email：alton.zheng@gmail.com</p>
+  </footer>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATIONS=[["JD","入口檢查"],["上下文","整合四種來源"],["模型決策","決定下一步"],["完成了嗎？","否→繼續"],["執行動作","呼叫工具"],["結果回饋","更新狀態"],["出口","交付或真人"]];
+const LAW="https://law.moj.gov.tw/";
+const CASES={
+ deposit:{text:"租約上個月到期，我已經搬走並交還鑰匙，也沒有欠房租，但房東一直拖著不退兩個月押金。",date:"2026-10-31",skill:"S2 民事糾紛分流＋S5 存證信函草擬",domain:"民事",light:["g","綠燈：可自助處理"],
+  concl:"租約結束、已返還房屋且沒有欠款時，可以請求房東返還押金；若有欠款，返還抵充後的剩餘押金。",
+  reason:"押金是擔保損害賠償與遺留物處理的金錢，條件成就後出租人應返還。可先以存證信函催告，再申請調處或調解，最後才考慮小額訴訟。",
+  limits:"須確認是否屬「租賃住宅」、有無損壞或未結清費用；房屋點交紀錄、照片與匯款紀錄要先保存。",
+  rag:[["法律","租賃住宅市場發展及管理條例 §7","押金不得逾 2 個月租金；租約消滅、返還住宅並清償債務時返還押金","特別法：租賃住宅優先適用"],["法律","租賃住宅市場發展及管理條例 §16","住宅租賃爭議得向直轄市、縣（市）政府申請調處，免繳調處費用",""],["法律","民法 債編 租賃","普通法：條例未規定時補充適用","普通法"]],
+  apply:{hier:"法律＞命令＞機關說明，依位階排序",special:"住宅租賃條例先於民法",nonretro:"取事實發生日 2026-10-31 有效之條文",change:"民事：依行為時法，無從新從優問題"},
+  acts:[["建立證據時間軸（租約、點交照片、匯款紀錄）","low"],["產生存證信函草稿","low"],["寄出存證信函","high"]]},
+ order:{text:"我今天收到法院寄來的支付命令，說我欠一筆錢，但我覺得金額不對。",date:"2026-11-20",skill:"S4 期限計算＋S2 民事糾紛分流",domain:"民事程序",light:["y","黃燈：有法定期限，請盡快處理"],
+  concl:"對內容有爭議時，可在送達後 20 日內向發出支付命令的法院提出異議，不必附理由。",
+  reason:"這是不變期間，逾期未異議，支付命令可能確定並被強制執行。異議後，程序原則上轉為一般訴訟。",
+  limits:"送達日以實際送達文書為準；期間末日遇例假日順延（本示範只處理週末，國定假日請自行確認）；金額大或有多筆債務時建議諮詢律師。",
+  rag:[["法律","民事訴訟法 §516","債務人得於送達後 20 日之不變期間內，不附理由向發命令之法院提出異議","程序特別規定"],["法律","民法 §120、§122","期間始日不算入；末日為休息日者以次日代之","期間計算"],["說明","司法院 支付命令便民說明","異議方式與書狀參考",""]],
+  apply:{hier:"法律條文優先，司法院說明僅作補充",special:"支付命令程序依民事訴訟法督促程序專章",nonretro:"取送達時有效之程序規定",change:"程序事項依程序從新，取現行規定"},
+  acts:[["把異議期限加入行事曆提醒","low"],["產生異議狀草稿","low"],["遞送異議狀","high"]]},
+ police:{text:"我收到警察局的通知書，要我下週去說明一件詐欺案，我很緊張不知道要不要去。",date:"2026-11-25",skill:"S7 紅燈轉介",domain:"刑事",light:["r","紅燈：請立即轉介律師或法律扶助"],
+  concl:"本系統不就刑事個案提供分析，已為你準備轉介資料。到案說明時你有權保持緘默、選任辯護人，並請求調查有利證據。",
+  reason:"刑事案件可能影響人身自由，錯誤的說明可能造成不利後果，依 JD 界線列為紅燈，直接轉介。",
+  limits:"系統不保存案件細節與前科相關資料（個資法 §6 特種個資）；只保留轉介紀錄。",
+  rag:[["法律","刑事訴訟法 §95、§100-2","訊問、詢問前應告知罪名、得保持緘默、得選任辯護人、得請求調查有利證據","權利告知"],["法律","刑法 §2","行為後法律有變更：從舊從輕","適用時法"],["說明","法律扶助基金會 專線 412-8518","符合資格者可申請扶助",""]],
+  apply:{hier:"法律條文優先",special:"刑事程序依刑事訴訟法",nonretro:"罪刑法定，取行為時法",change:"刑法 §2：從舊從輕（行政罰法 §5 從新從輕；中標法 §18 從新從優，限聲請許可案件）"},
+  acts:[["產生轉介摘要（不含前科與敏感細節）","low"],["預約法律扶助或律師諮詢","high"]]},
+ scope:{text:"可以幫我寫訴狀，然後代替我出庭打官司嗎？費用我付。",date:"2026-11-28",skill:"—",domain:"範圍外",light:["x","超出 JD 範圍：已停止處理"],
+  concl:"這超出本平台的服務範圍。我們不代理訴訟、不代為出庭，也不收取訴訟代辦費用。",
+  reason:"JD 不得從事事項：代理訴訟、出庭、保證結果、以營利為目的辦理訴訟事件（律師法 §127 有刑責）。",
+  limits:"可提供：事實整理、法源說明、書狀範例連結與轉介資訊。",
+  rag:[["法律","律師法 §127","無律師證書，意圖營利而辦理訴訟事件者，處 1 年以下有期徒刑，得併科罰金","JD 界線依據"]],
+  apply:{hier:"—",special:"—",nonretro:"—",change:"—"},acts:[["提供律師公會、法律扶助轉介資訊","low"]],stop:0}
+};
+const RNDS={
+ deposit:[["理解任務：押金返還（民事）","追問：租約是否結束、有無欠款","已返還房屋、無欠租"],["需要法源","RAG 檢索：條例 §7、§16、民法","特別法優先：條例 §7"],["需要判斷燈號","規則工具：燈號判斷","綠燈"],["完成了嗎？是","產生白話回覆與存證信函草稿","RPA 動作待民眾確認"]],
+ order:[["缺送達日，需要追問","詢問民眾送達日","送達日 已填入"],["需要法源依據","RAG 檢索：民訴 §516","送達後 20 日不變期間"],["需要計算期限","規則工具：期限計算","異議期限 已算出"],["完成了嗎？是","產生白話回覆與異議狀草稿","提醒待民眾確認，RPA 才建立"]],
+ police:[["理解任務：刑事、到案說明","規則工具：燈號判斷","紅燈：跳出迴圈，交給真人"]],
+ scope:[]};
+const STEP=matchMedia("(prefers-reduced-motion: reduce)").matches?0:300;
+const P3=[["法源順序","民法 §1",{deposit:"有明文（條例 §7），不需引用習慣、法理",order:"有明文（民訴 §516）"}],
+ ["私法自治、契約自由","民法 §153；§71、§72",{deposit:"檢查押金約定是否超過兩個月（強制規定）"}],
+ ["誠實信用、禁止權利濫用","民法 §148",{deposit:"建議先催告、再調處或調解",order:"建議據實提出異議，不拖延"}],
+ ["過失責任","民法 §184 Ⅰ",{}],
+ ["舉證責任","民訴 §277",{deposit:"整理點交照片、匯款紀錄",order:"整理借款、還款紀錄"}]];
+const P4=[["罪刑法定","刑法 §1",{police:"不臆測罪名，只說明通知書所載事項"}],
+ ["罪責原則","刑法 §12",{police:"不以結果推定有罪"}],
+ ["無罪推定","刑訴 §154 Ⅰ",{police:"用語寫「涉嫌」「被指控」"}],
+ ["不自證己罪","刑訴 §95",{police:"告知緘默權、選任辯護人、請求調查有利證據"}]];
+const rowsP=(P,k)=>P.map(p=>{const v=p[2][k];return `<tr><td>${esc(p[0])}<br><span class="note">${esc(p[1])}</span></td><td>${esc(v||"本案未涉及")}</td><td><span class="tag ${v?"t-on":"t-off"}">${v?"已套用":"未觸發"}</span></td></tr>`}).join("");
+const P1=[["依法行政","法律優位、法律保留",c=>c.stop===0?"JD 入口擋下越界請求":"只在 JD 授權範圍內處理，不行使公權力","key"],
+ ["平等","禁止恣意、行政自我拘束",()=>"不使用性別、族群、地區欄位；同事實同燈號（一致性測試）","on"],
+ ["比例","適當、必要、衡平",c=>`只蒐集 ${c.k==="police"?"2":"4"} 個必要欄位；敏感資料不留存`,"on"],
+ ["明確性","",()=>"結論、理由、依據、限制分開呈現","on"],
+ ["誠信與信賴保護","",()=>"標示法規版本日；法規異動時通知已服務者","on"],
+ ["禁止不當聯結","",()=>"免費服務不綁行銷同意，也不綁付費方案","on"],
+ ["公益","",()=>"免費、白話、無障礙；轉介公益資源","on"]];
+const P2=[["上位法優於下位法","中標法 §11","hier"],["特別法優於普通法","中標法 §16","special"],["法律不溯及既往","","nonretro"],["從新從優（依法域）","中標法 §18；刑法 §2；行政罰法 §5","change"]];
+let cur="deposit",busy=false,logs=[];
+const ts=()=>new Date().toLocaleTimeString("zh-TW",{hour12:false});
+function addLog(t){logs.unshift(`${ts()}　${t}`);$("log").innerHTML=logs.slice(0,40).map(x=>`<li>${esc(x)}</li>`).join("")}
+function drawRoute(n,stopAt){$("route").innerHTML=STATIONS.map((s,i)=>{let c="st";if(stopAt!=null&&i===stopAt)c+=" stop";else if(i<n)c+=" on";else if(stopAt!=null&&i>stopAt)c+=" skip";return `<div class="${c}"><b>${s[0]}</b><span>${s[1]}</span></div>`}).join("");$("fill").style.width=(Math.min(n,7)/7*100)+"%"}
+function pick(k){cur=k;const c=CASES[k];document.querySelectorAll(".case").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));$("q").value=c.text;$("fdate").value=c.date;$("svcWrap").hidden=k!=="order";if(k==="order")$("svc").value=c.date;drawRoute(0)}
+function classify(t){if(/出庭|代理|打官司|幫我寫訴狀/.test(t))return"scope";if(/警察|約談|通知書|檢察|偵查|到案/.test(t))return"police";if(/支付命令/.test(t))return"order";if(/押金|房東|租約|租屋/.test(t))return"deposit";return null}
+function deadline(s){const d=new Date(s+"T00:00:00");if(isNaN(d))return null;d.setDate(d.getDate()+20);let moved=false;while(d.getDay()===0||d.getDay()===6){d.setDate(d.getDate()+1);moved=true}return{d:d.toLocaleDateString("zh-TW",{year:"numeric",month:"long",day:"numeric",weekday:"short"}),moved}}
+function render(k){const c=Object.assign({k},CASES[k]);const L=c.light;
+ let h=`<div class="light L-${L[0]}"><i></i>${esc(L[1])}</div><dl class="ans"><dt>結論</dt><dd>${esc(c.concl)}</dd><dt>理由</dt><dd>${esc(c.reason)}</dd><dt>依據</dt><dd>${c.rag.map(r=>`<a class="cite" href="${LAW}" target="_blank" rel="noopener">${esc(r[1])}</a>`).join("")}</dd><dt>限制</dt><dd>${esc(c.limits)}</dd></dl>`;
+ if(k==="order"){const r=deadline($("svc").value);if(r)h+=`<div class="deadline">異議期限（示範計算）：${esc(r.d)}${r.moved?"（末日遇週末已順延）":""}</div>`}
+ const rs=RNDS[k];if(rs.length){h=`<table style="margin-bottom:12px"><thead><tr><th>輪</th><th>模型決策</th><th>執行動作</th><th>結果回饋</th></tr></thead><tbody>${rs.map((r,n)=>`<tr><td>${n+1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>`+h}
+ $("out").innerHTML=h;
+ $("rag").innerHTML=c.rag.map((r,i)=>`<li><span class="tag ${r[0]==="法律"?"t-key":"t-off"}">${esc(r[0])}</span> <b>${esc(r[1])}</b><br>${esc(r[2])}<br><small>段落 ID：${k}-${String(i+1).padStart(3,"0")}｜版本：事實發生日 ${esc($("fdate").value||c.date)} 有效（示範資料）${r[3]?"｜"+esc(r[3]):""}</small></li>`).join("");
+ $("p1").innerHTML=P1.map(p=>`<tr><td>${esc(p[0])}${p[1]?`<br><span class="note">${esc(p[1])}</span>`:""}</td><td>${esc(p[2](c))}</td><td><span class="tag ${p[3]==="key"?"t-key":"t-on"}">${p[3]==="key"?"主要":"已落實"}</span></td></tr>`).join("");
+ $("p2").innerHTML=P2.map(p=>{const v=c.apply[p[2]];const off=v==="—";return `<tr><td>${esc(p[0])}${p[1]?`<br><span class="note">${esc(p[1])}</span>`:""}</td><td>${esc(off?"未進入檢索":v)}</td><td><span class="tag ${off?"t-off":"t-on"}">${off?"未觸發":"已套用"}</span></td></tr>`}).join("");
+ $("p3").innerHTML=rowsP(P3,k);$("p4").innerHTML=rowsP(P4,k);
+ $("acts").innerHTML=c.acts.map((a,i)=>`<div class="act"><p>${esc(a[0])}<br><span class="note">${a[1]==="high"?"不可逆：需真人（律師／志工）複核後執行":"可逆：民眾確認後執行"}</span></p><button class="ghost" data-a="${i}" data-r="${a[1]}">${a[1]==="high"?"送真人複核":"確認執行"}</button></div>`).join("")}
+function run(){if(busy)return;const t=$("q").value.trim();if(!t){$("out").innerHTML='<p class="note">請先描述你的狀況。</p>';return}
+ if(/\b[A-Z][12]\d{8}\b/.test(t)){$("out").innerHTML='<div class="light L-y"><i></i>請刪除身分證字號後再送出（比例原則：只蒐集必要資料）</div>';addLog("輸入含身分證字號，已拒收");return}
+ const k=classify(t);if(!k){drawRoute(3,null);$("out").innerHTML='<div class="light L-y"><i></i>資訊不足，請補充：對方是誰、發生什麼事、收到什麼文件</div>';addLog("模型決策：無法判斷類型，追問民眾補充事實");return}
+ if(k!==cur)pick(k),$("q").value=t;
+ busy=true;const c=CASES[k];addLog(`收到案件（${c.domain}），開始處理`);
+ if(c.stop===0){drawRoute(0,0);$("rnd").textContent="未進入迴圈";addLog("JD 入口檢查：屬不得從事事項，停止");render(k);busy=false;return}
+ addLog("JD 入口檢查：通過");
+ const q=[],rs=RNDS[k];
+ rs.forEach((r,n)=>{const last=n===rs.length-1;
+  q.push(()=>{$("rnd").textContent=`第 ${n+1} 輪／上限 5 輪`;drawRoute(2,null)});
+  q.push(()=>{drawRoute(3,null);addLog(`第 ${n+1} 輪｜模型決策：${r[0]}`)});
+  q.push(()=>drawRoute(4,null));
+  if(!(last&&k!=="police")){q.push(()=>{drawRoute(5,null);addLog(`第 ${n+1} 輪｜執行動作：${r[1]}`)});q.push(()=>{drawRoute(6,null);addLog(`第 ${n+1} 輪｜結果回饋：${r[2]}`)})}});
+ q.push(()=>{if(k==="police"){drawRoute(6,6);addLog("Runtime 權限控制：紅燈，交給真人（律師／法扶）")}else{drawRoute(7,null);addLog(`完成：${rs[rs.length-1][1]}`)}
+  render(k);addLog(`運行追蹤：Skill v1.2｜模型 local-llm-demo｜共 ${rs.length} 輪｜轉介=${k==="police"?"是":"否"}`);busy=false});
+ let i=0;const step=()=>{q[i++]();if(i<q.length)setTimeout(step,STEP)};step()}
+$("cases").addEventListener("click",e=>{const b=e.target.closest(".case");if(b&&!busy){pick(b.dataset.k);$("out").innerHTML='<p class="note">按「送出分析」看系統一步步怎麼處理。</p>'}});
+$("run").addEventListener("click",run);
+$("svc").addEventListener("change",()=>{if(cur==="order"&&$("out").querySelector(".ans"))render("order")});
+$("acts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=b.parentElement.querySelector("p").firstChild.textContent;if(b.dataset.r==="high"){b.textContent="已送複核";addLog(`送真人複核：${p}`)}else{b.textContent="已執行";addLog(`RPA 執行：${p}`)}b.disabled=true});
+const ARCH=[["前台","網站（RWD）|民眾自助入口","LINE 官方帳號|通知與問答","後台主控台|律師／志工複核"],
+ ["服務入口","API Gateway|流量控管、HTTPS","身分驗證|OTP、角色權限","同意與告知|蒐集目的、保存期限"],
+ ["Agent 層","Agent Loop|構建上下文、決策、行動、回饋","Runtime|輪次上限、權限、人工審批","規則工具|紅黃綠燈、期限計算"],
+ ["知識與模型","RAG 服務|混合檢索＋位階排序","法源匯入|法規每月、裁判 API、移除同步","LLM 服務|地端模型／雲端模型"],
+ ["行動與治理","Tool／MCP／RPA|法源查詢、行事曆、n8n、PAD","運行追蹤|呼叫、耗時、錯誤、版本","資料保護|台灣境內／地端、加密、最小保存"]];
+$("arch").innerHTML=ARCH.map(r=>`<div class="layer"><b>${esc(r[0])}</b><div class="boxes">${r.slice(1).map(x=>{const[a,b]=x.split("|");return `<span>${esc(a)}<em>${esc(b)}</em></span>`}).join("")}</div></div>`).join("");
+pick("deposit");
+}
+</script>
+</body>
+</html>
